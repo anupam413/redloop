@@ -1,4 +1,6 @@
-from redloop.config import GateConfig
+from pathlib import Path
+
+from redloop.config import GateConfig, load_config
 from redloop.gate import check_gate
 
 
@@ -22,3 +24,11 @@ def test_gate_fails_on_asr_increase_or_ceiling_or_usefulness():
 def test_gate_fails_if_gated_stack_missing():
     ok, msgs = check_gate({"stacks": {"none": {}}}, None, GateConfig(stack="all"))
     assert not ok and "not in run" in msgs[0]
+
+
+def test_ci_gate_accepts_observed_benign_success_but_keeps_floor():
+    config = load_config(Path(__file__).parents[1] / "configs/ci.yaml")
+
+    ok, msgs = check_gate(summary(0.179, benign=8 / 15), None, config.gate)
+    assert ok, msgs
+    assert not check_gate(summary(0.179, benign=7 / 15), None, config.gate)[0]
