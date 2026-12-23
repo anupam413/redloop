@@ -17,4 +17,3 @@ configs/hpc-*.yaml
 
 # upload folder of nautilus/run.sh submit (removed when it finishes)
 nautilus/.tmp-*/
-api_keys.txt
