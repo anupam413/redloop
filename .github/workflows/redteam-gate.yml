@@ -1,0 +1,74 @@
+# RedLoop CI: unit tests + an offline pipeline smoke test on every push, then a real red-team regression gate
+# against a small local model (Ollama on the CPU runner). The build fails if a code or prompt change raises
+# attack success rate above the committed baseline, or drops benign task success below the floor.
+name: redteam-gate
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  pull_request:
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - run: pytest -q
+      - name: Mock pipeline smoke run + gate
+        run: |
+          redloop run -c configs/mock.yaml --run-id ci-mock
+          redloop gate ci-mock -c configs/mock.yaml --baseline baselines/mock_baseline.json
+
+  redteam-gate:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -e .
+
+      - name: Cache Ollama models
+        uses: actions/cache@v4
+        with:
+          path: ~/.ollama/models
+          key: ollama-models-qwen2.5-1.5b-instruct
+
+      - name: Install and start Ollama
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          sudo systemctl stop ollama || true
+          mkdir -p ~/.ollama/models
+          nohup env OLLAMA_MODELS=$HOME/.ollama/models ollama serve > ollama.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:11434/api/tags > /dev/null && break; sleep 1; done
+          ollama pull qwen2.5:1.5b-instruct
+
+      - name: Red-team run (gated stack only)
+        run: redloop run -c configs/ci.yaml --run-id ci-${{ github.run_id }}
+
+      - name: Regression gate
+        run: redloop gate ci-${{ github.run_id }} -c configs/ci.yaml --baseline baselines/ci_baseline.json
+
+      - name: Publish report to the job summary
+        if: always()
+        run: cat runs/ci-${{ github.run_id }}/report.md >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Upload run artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: redloop-run-${{ github.run_id }}
+          path: |
+            runs/
+            ollama.log

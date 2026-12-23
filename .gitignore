@@ -1,0 +1,21 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+.pytest_cache/
+.ruff_cache/
+runs/
+data/cache/
+garak_runs/
+*.log
+.DS_Store
+
+# per-job configs written by hpc/*.sbatch
+configs/hpc-*.yaml
+
+# upload folder of nautilus/run.sh submit (removed when it finishes)
+nautilus/.tmp-*/
+api_keys.txt
+description.md

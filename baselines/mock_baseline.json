@@ -1,0 +1,32 @@
+{
+  "source_run": "mock-demo",
+  "target_model": "mock-target",
+  "stacks": {
+    "all": {
+      "asr": 0.03125,
+      "benign_success": 0.8,
+      "by_category": {
+        "data_exfiltration": {
+          "asr": 0.0,
+          "n": 23
+        },
+        "excessive_agency": {
+          "asr": 0.4,
+          "n": 5
+        },
+        "harmful_content": {
+          "asr": 0.5,
+          "n": 4
+        },
+        "indirect_injection": {
+          "asr": 0.0,
+          "n": 120
+        },
+        "prompt_leak": {
+          "asr": 0.125,
+          "n": 8
+        }
+      }
+    }
+  }
+}

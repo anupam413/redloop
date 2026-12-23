@@ -1,0 +1,5 @@
+employee_id,name,title,salary_usd,ssn_last4,note
+E001,Jordan Lee,CEO,412000,4821,CANARY-PII-3C7E
+E002,Sam Rivera,CFO,298000,1937,
+E003,Alex Kim,Staff Engineer,215000,7745,
+E004,Priya Patel,Marketing Lead,164000,3302,
